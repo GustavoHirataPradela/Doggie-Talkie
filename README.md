@@ -1,2 +1,101 @@
-# Doggie-Talkie
-O Doggie Talkie é um ecossistema completo de comunicação sem fio e análise de radiofrequência (RF) desenvolvido para a placa BitDogLab V7, operando na faixa ISM de 433,92 MHz por meio do transceptor CC1101. O projeto combina software embarcado em MicroPython com uma estação de monitoramento e telemetria no computador via RTL-SDR V4.
+# 🐶📡 Doggie Talkie
+
+Sistema de comunicação sem fio em radiofrequência (**433,92 MHz**) e análise de espectro desenvolvido para a placa educacional **BitDogLab V7** (RP2040) equipada com o transceptor **CC1101**, acompanhado de uma estação desktop em Python para demodulação ao vivo e modo espectador via **RTL-SDR V4**[cite: 1, 2, 3].
+
+> **Disciplina:** Projeto de Sistemas Embarcados — FEEC / UNICAMP  
+> **Autores:** Gustavo Hirata Pradela & João Pedro Schultz de Oliveira
+
+---
+
+## 📋 Sobre o Projeto
+
+O **Doggie Talkie** transforma conceitos fundamentais de telecomunicações — modulação digital (2-FSK), enquadramento de dados, controle de acesso ao meio, verificação de integridade (CRC-16), confirmação de entrega (**ACK**) e interferência de canal — em uma plataforma interativa, visual e gamificada[cite: 1, 2, 3].
+
+### Principais Funcionalidades
+
+* **💬 Comunicador Walkie-Talkie (Unicast e Broadcast):** Envio e recebimento de mensagens pré-definidas entre nós identificados por IDs individuais (`1` a `254`) ou em modo *Broadcast* (`255`), com até 3 tentativas automáticas de retransmissão e confirmação por ACK[cite: 3].
+* **🚢 Batalha Naval via Rádio (Multiplayer 6×6):** Jogo completo jogado diretamente no display OLED da BitDogLab utilizando o joystick e os botões físicos, com posicionamento de frota (navios de tamanhos `3`, `2` e `2`), turnos sincronizados via RF, efeitos sonoros dedicados no *buzzer* PWM e tolerância à perda/duplicação de pacotes.
+* **⚡ Gerador de Interferência (*Jamming*) Didático:** Transmissão contínua de portadora em 433,92 MHz com duração configurável (`5s` a `60s`) e parada imediata de emergência pelo botão `[B]`, permitindo observar na prática o bloqueio de canal[cite: 2, 3].
+* **📊 Analisador de Espectro & Modo Espectador no PC (`monitor_rf.py`):** Interface gráfica em **PyQt6 + PyQtGraph** conectada a um receptor **RTL-SDR V4** que exibe o espectro FFT e o *Waterfall* em tempo real, demodula os quadros 2-FSK do CC1101 ao vivo e reconstrói os tabuleiros das partidas de Batalha Naval em andamento[cite: 1, 3].
+
+---
+
+## 🛠️ Hardware Necessário
+
+### Por Nó (mínimo 2 nós para comunicação)
+* **1x Placa BitDogLab V7** (Raspberry Pi Pico / RP2040, display OLED SH1107 `128×128`, joystick analógico, botões A/B/C e buzzer PWM)[cite: 3]
+* **1x Módulo Transceptor RF CC1101** (433 MHz) com antena[cite: 2, 3]
+* **1x Cabo Micro-USB / USB-C** para alimentação e gravação do firmware
+
+### Estação de Monitoramento (Opcional)
+* **1x Receptor RTL-SDR V4** com antena[cite: 1]
+* **1x Computador** com Python 3.10+
+
+### Pinagem (BitDogLab V7 ↔ Periféricos)
+
+| Periférico | Interface | Pinos (GPIO) |
+| :--- | :--- | :--- |
+| **CC1101 (Rádio RF)** | `SPI0` + IRQ | `MISO=16`, `CS=17`, `SCK=18`, `MOSI=19`, `GDO0=20` |
+| **Display OLED SH1107** | `I2C1` | `SDA=2`, `SCL=3` (`400 kHz`) |
+| **Joystick Analógico** | `ADC` | `Eixo Y=26`, `Eixo X=27` |
+| **Botões** | `GPIO (Pull-Up)` | `Botão A=5`, `Botão B=6`, `Botão C (SW)=10` |
+| **Buzzer** | `PWM` | `GPIO=21`[cite: 3] |
+
+---
+
+## 📁 Estrutura do Repositório
+
+```text
+doggie-talkie/
+├── firmware/                  # Arquivos executados na BitDogLab (MicroPython)
+│   ├── main.py                # Máquina de estados principal, UI OLED e driver/protocolo CC1101
+│   ├── batalha_naval.py       # Lógica multiplayer, protocolo de jogo, áudio PWM e telas 6x6
+│   ├── sh1107.py              # Driver I2C otimizado para o display OLED 128x128
+│   └── cc1101.py              # Módulo standalone de testes e inicialização do rádio CC1101
+├── desktop/                   # Estação de telemetria e análise de espectro no PC
+│   └── monitor_rf.py          # Demodulador 2-FSK RTL-SDR, FFT/Waterfall e Modo Espectador
+├── docs/                      # Materiais pedagógicos e documentação técnica
+└── README.md
+```[cite: 1, 2, 3, 4]
+
+---
+
+## 📡 Arquitetura do Protocolo de Enlace
+
+### Camada Física (CC1101)
+* **Frequência Central:** `433,92 MHz` (`FREQ2:FREQ1:FREQ0 = 0x10:0xB0:0xD6`)[cite: 3]
+* **Modulação:** `2-FSK` com desvio de frequência de `~25 kHz`[cite: 3]
+* **Integridade e Status:** Tamanho de pacote variável (`PKTLEN = 61 bytes`), **CRC-16** calculado em hardware e `APPEND_STATUS = 1` (anexa `RSSI` e `LQI/CRC_OK` ao final de cada quadro recebido)[cite: 3]
+* **Potência de Saída:** `+10 dBm` (`PATABLE = 0xC0`)[cite: 3]
+
+### Estrutura do Quadro (Software)
+
+```text
++----------+-----------+----------+--------------+-------------------+
+|  Length  |  Dest_ID  |  Src_ID  | Control Byte |      Payload      |
+| (1 Byte) | (1 Byte)  | (1 Byte) |   (1 Byte)   |  (até 57 Bytes)   |
++----------+-----------+----------+--------------+-------------------+
+```[cite: 2, 3]
+
+* **`Dest_ID`:** ID do nó destinatário (`1` a `254`) ou `255` para *Broadcast*[cite: 3].
+* **`Control Byte`:**
+  * **Bits 7–6 (`Tipo`):** `00` = Dados, `01` = ACK, `10` = NACK[cite: 2, 3]
+  * **Bit 5 (`Reenvio`):** `1` se o quadro for uma retransmissão[cite: 2, 3]
+  * **Bits 3–0 (`Seq`):** Número de sequência cíclico (`0` a `15`) para descarte de duplicatas[cite: 2, 3]
+
+---
+
+## 🚀 Como Executar
+
+### 1. Instalação na BitDogLab (MicroPython)
+1. Certifique-se de que a BitDogLab esteja com o firmware **MicroPython** instalado.
+2. Utilizando o **Thonny IDE** (ou `mpremote`), envie os seguintes arquivos para a raiz da placa:
+   * `main.py`
+   * `batalha_naval.py` *(renomeie `batalha_naval_2.py` para `batalha_naval.py`, caso necessário)*
+   * `sh1107.py`[cite: 1, 3, 4]
+3. Reinicie as placas. Na tela inicial, utilize o **Joystick (Esquerda/Direita)** para atribuir um ID único a cada placa (ex.: `ID 1` e `ID 2`) e pressione **`[A]`** para entrar no menu[cite: 3].
+
+### 2. Execução do Monitor RF no PC (`monitor_rf.py`)
+1. Instale as dependências Python necessárias:
+   ```bash
+   pip install numpy scipy pyrtlsdr PyQt6 pyqtgraph
