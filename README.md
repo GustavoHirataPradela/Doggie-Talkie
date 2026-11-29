@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/doggie_talkie_banner.jpg" alt="Doggie Talkie Banner" width="800">
+  <img src="doggie_talkie_banner.jpg" alt="Doggie Talkie Banner" width="800">
 </div>
 
 # 🐶📡 Doggie Talkie
