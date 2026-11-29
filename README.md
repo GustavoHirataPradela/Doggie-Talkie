@@ -4,10 +4,6 @@
 
 # 🐶📡 Doggie Talkie
 
-Sistema de comunicação sem fio em radiofrequência (**433,92 MHz**) e análise de espectro desenvolvido para a placa educacional **BitDogLab V7**...
-
-# 🐶📡 Doggie Talkie
-
 Sistema de comunicação sem fio em radiofrequência (**433,92 MHz**) e análise de espectro desenvolvido para a placa educacional **BitDogLab V7** (RP2040) equipada com o transceptor **CC1101**, acompanhado de uma estação desktop em Python para demodulação ao vivo e modo espectador via **RTL-SDR V4**[cite: 1, 2, 3].
 
 > **Disciplina:** Projeto de Sistemas Embarcados — FEEC / UNICAMP  
